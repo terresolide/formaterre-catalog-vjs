@@ -44,7 +44,11 @@ export default function (attrs) {
         metadata.dateStamp = json['gmd:dateStamp']['gco:DateTime']['#text']
         metadata.description = description.replace(/(?:\\[rn]|[\r\n])/g, '<br />')
         metadata.credit = extractFromLangs(json['gmd:credit'], idLang)
-        metadata.purpose = extractFromLangs(json['gmd:purpose'], idLang)
+        var purpose = JSONPATH.query(json, "$..['gmd:purpose']")
+        console.log(purpose)
+        if (purpose.length > 0) {
+          metadata.purpose = extractFromLangs(purpose[0], idLang)
+        }
         
         if (json['gmd:parentIdentifier']) {
             metadata.parentIdentifier = json['gmd:parentIdentifier']['gco:CharacterString']["#text"]
@@ -197,20 +201,31 @@ export default function (attrs) {
         return null
         }
         json.forEach (function (node) {
-        var list = node['gmd:otherConstraints']
-        if (list ) {
-          var list = !list.forEach ? [list] : list
-          list.forEach(function (constraint) {
-            constraints.push(extractFromLangs(constraint, idLang))
-          })
-        }
-        var list = node['gmd:useLimitation']
-        if (list ) {
-          var list = !list.forEach ? [list] : list
-          list.forEach(function (constraint) {
-            constraints.push(extractFromLangs(constraint, idLang))
-          })
-        }
+          var list = node['gmd:otherConstraints']
+          console.log(list)
+          if (list ) {
+            var list = !list.forEach ? [list] : list
+            list.forEach(function (constraint) {
+              var text = extractFromLangs(constraint, idLang)
+              var link = JSONPATH.query(constraint, "$..['gmx:Anchor']['@xlink:href']")
+              if (link) {
+                link = link[0]
+              }
+              constraints.push({value: text, link: link})
+            })
+          }
+          var list = node['gmd:useLimitation']
+          if (list ) {
+            var list = !list.forEach ? [list] : list
+            list.forEach(function (constraint) {
+              var text = extractFromLangs(constraint, idLang)
+              var link = JSONPATH.query(constraint, "$..['gmx:Anchor']['@xlink:href']")
+              if (link) {
+                link = link[0]
+              }
+              constraints.push({value: text, link: link})
+            })
+          }
         })
         return constraints
     }
