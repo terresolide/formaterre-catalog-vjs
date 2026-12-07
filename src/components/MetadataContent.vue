@@ -20,7 +20,15 @@ const config = useConfig()
 <template>
     <div class="metadata-container">
         <div class="main-column">
-            <div class="description" v-if="metadata.description" v-html="metadata.description" />
+          
+            <div class="description" v-if="metadata.description || metadata.purpose">
+                <div v-if="metadata.description" v-html="metadata.description"/>
+                <div v-if="metadata.purpose" >
+                <label>{{$t('purpose') }}</label>
+                <div v-html="metadata.purpose" />
+                </div>
+            </div>
+
             <dl>
                <dt >{{$t('identifier')}}</dt>
                <dd><template v-if="metadata.identifier.authority && metadata.identifier.authority.toLowerCase().indexOf('doi') >= 0">DOI:</template>
@@ -96,22 +104,42 @@ const config = useConfig()
                 </dt>
                 <template v-if="metadata.legalConstraints">
                     <template v-for="item in metadata.legalConstraints">
-                      <dd v-html="item"></dd>
+                        <template v-if="item.link">
+                           <dd> <a :href="item.link">{{ item.value }}</a></dd>
+                        </template>
+                        <template v-else>
+                            <dd v-html="item.value"></dd>
+                        </template>
                     </template>
                 </template>
                 <template v-else-if="metadata.parent && metadata.parent.legalConstraints">
                     <template v-for="item in metadata.parent.legalConstraints">
-                      <dd v-html="item"></dd>
+                        <template v-if="item.link">
+                           <dd> <a :href="item.link">{{ item.value }}</a></dd>
+                        </template>
+                        <template v-else>
+                            <dd v-html="item.value"></dd>
+                        </template>
                     </template>
                 </template>
                 <template v-if="metadata.constraints">
                     <template v-for="item in metadata.constraints">
-                      <dd v-html="item"></dd>
+                        <template v-if="item.link">
+                           <dd> <a :href="item.link">{{ item.value }}</a></dd>
+                        </template>
+                        <template v-else>
+                            <dd v-html="item.value"></dd>
+                        </template>
                     </template>
                 </template>
                 <template v-else-if="metadata.parent && metadata.parent.constraints">
                     <template v-for="item in metadata.parent.constraints">
-                      <dd v-html="item"></dd>
+                        <template v-if="item.link">
+                           <dd> <a :href="item.link">{{ item.value }}</a></dd>
+                        </template>
+                        <template v-else>
+                            <dd v-html="item.value"></dd>
+                        </template>
                     </template>
                 </template>
             </dl> 
@@ -269,6 +297,7 @@ const config = useConfig()
     width:90px;
     margin: 20px auto;
 }
+
 .right-side {
 
     margin-top: 4px;
@@ -282,6 +311,11 @@ const config = useConfig()
     padding:5px 10px;
     border: 1px solid grey;
     border-radius: 2px;
+}
+.description label {
+    font-weight:700;
+    display: block;
+    margin-top:10px;
 }
 dl {
   display: grid;
