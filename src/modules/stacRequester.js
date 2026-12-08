@@ -3,6 +3,7 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
     // const client = useClient()
     const stacParameters = []
     console.log(url)
+    console.log(fixed)
     const mappingParameters =  {}
     for (var key in fixed) {
         mappingParameters[key.replace(':', '_')] = key
@@ -19,9 +20,11 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
        }
     const defaultQuery = fixed
     const searchUrl = url
+
     const count = 0
     const stacProperties = ['beam_ids', 'instrument', 'instrument_mode', 'orbit_state', 'platform', 'polarizations', 'relative_orbit']
     let token = null
+    let nextPost = null
     function setToken (tk) {
         token = tk
     }
@@ -52,12 +55,21 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
     
     function prepareRequest( newroute) {
         // initParameters()
-        
-        // if (newroute.query.from) {
-        //   var nb = parseInt(newroute.query.to) - parseInt(newroute.query.from) + 1
-        //   parameters.limit = nb
-        //   parameters.page = Math.round((parseInt(newroute.query.from) -1) / nb) + 1
-        // }
+        console.log(nextPost)
+        if (newroute.query.from) {
+          var nb = parseInt(newroute.query.to) - parseInt(newroute.query.from) + 1
+          parameters.limit = nb
+          parameters.page = Math.round((parseInt(newroute.query.from) -1) / nb) + 1
+          if (newroute.query.from === 1) {
+            nextPost = null
+          }
+        } else {
+            nextPost = null
+        }
+        if(nextPost) {
+            parameters = nextPost
+            return parameters
+        }
         // if (newroute.query.bbox) {
         //     var bbox = newroute.query.bbox.split(',')
         //     parameters.bbox = bbox.map(x => parseFloat(x))
@@ -74,26 +86,62 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
             // les filtres fixes, issus des metadonnées
             if (key === 'collection') {
                 parameters.collections = defaultQuery[key]
-            } else {
-                filter.push({args:[{property: key}, defaultQuery[key]], op: '='})
+            } else if (key === 'id') {
+                var val = defaultQuery.id[0]
+                filter.push({args:[{property: key}, '%' + val + '%'], op: 'like'})
             }
             
         }
-        // for (var key in newroute.query) {
-        //     if (['from', 'to', 'bbox', 'start', 'end'].indexOf(key) < 0) {
-        //         parameters.query[key] = {in: newroute.query[key].split(',')}
-        //     }
-        // }
-        // for(var name in mappingParameters) {
-        //     if (newroute.query[name]){
-        //         parameters.query[mappingParameters[name]] = {in: newroute.query[name].split(',')}
-        //     }
-        // }
-        //parameters.filter = filter[0]
+        var start = null
+        var end = null
+        for (var key in newroute.query) {
+            if (key === 'bbox')  {
+                var bbox = newroute.query.bbox.split(',')
+                parameters.bbox = bbox.map(x => parseFloat(x))
+            }
+            if (key === 'start') {
+                start = newroute.query.start.substring(0,10) + 'T00:00:00.000Z'
+                if (!end) {
+                    end = '..'
+                }
+            }
+             if (key === 'end') {
+                end = newroute.query.end.substring(0,10) + 'T23:59:59.999Z'
+                if (!start) {
+                    start = '..'
+                }
+            }
+            if (key === 'collection') {
+                parameters.collections = newroute.query.collection.split(',')
+            }
+            // if (['from', 'to',  'start', 'end'].indexOf(key) < 0) {
+            //     parameters.query[key] = {in: newroute.query[key].split(',')}
+            // }
+        }
+        if (start) {
+            parameters.datetime = start + '/' + end
+
+        }
+        for(var name in mappingParameters) {
+            if (newroute.query[name] && name !== 'collection'){
+
+                filter.push({args:[{property: mappingParameters[name]}, newroute.query[name]], op: '='} )
+            }
+        }
+        if (filter.length > 0) {
+            if (filter.length > 1) {
+                filter = { args: filter, op: 'and'}
+            } else {
+                filter = filter[0]
+            }
+            parameters.filter = filter
+        }
+        
     }
     function treatmentGeojson (parent, data) {
       var metadatas = {}
       var list = []
+      nextPost = null
       data.features.forEach( function (feature) {
         var metadata =  mapToGeonetwork(parent, feature)
         list.push(metadata)
@@ -101,8 +149,13 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
       var pagination = {
           count: list.length
       }
-      if (data.context && data.context.matched) {
-          pagination.total = parseInt(data.context.matched)
+      if ( data.numberMatched) {
+          pagination.total = parseInt(data.numberMatched)
+      }
+      var next = data.links.find(x => x.rel === 'next')
+      console.log(next)
+      if (next) {
+        nextPost = next.body
       }
      
       // if (data.context) {

@@ -148,10 +148,17 @@
           if (!data.oldroute.params.id) {
               data.lastGrid = data.oldroute
               data.parent = null
+               console.log('EST-CE QU\'ON RECHARGE LES METADONNÉES')
+              getMetadata(newroute.params.id)
           } else if (data.oldroute.params.id !== newroute.params.id) {
               data.parent = data.oldroute
+               console.log('EST-CE QU\'ON RECHARGE LES METADONNÉES')
+              getMetadata(newroute.params.id)
+          } else {
+            getRecords(newroute.query)
           }
-          getMetadata(newroute.params.id)
+         
+          
       } else {
           data.metadata = null
           data.bbox = null
