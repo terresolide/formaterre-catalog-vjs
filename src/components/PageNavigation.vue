@@ -4,6 +4,10 @@ import { useRoute, useRouter} from 'vue-router'
 import {useConfig} from '@/stores/config';
 const pagination = defineProps({
     tot: Object,
+    from: {
+      type: Number,
+      default: null
+    },
     inside: {
         type: Boolean,
         default: false
@@ -18,6 +22,10 @@ const data = reactive({
     nb: 30
 })
 const from = computed(() => {
+  if (pagination.from) {
+    updateUrlNatively('from', pagination.from)
+    return pagination.from
+  }
   if (route.query.from) {
     return parseInt(route.query.from)
   } else {
@@ -25,13 +33,18 @@ const from = computed(() => {
   }
 })
 const to = computed(() => {
-  return from.value + pagination.tot.count - 1
+  updateUrlNatively('to', from.value + pagination.tot.count - 1)
+  return  from.value + pagination.tot.count - 1
 })
 
 // const config.state.size.value = computed(() => {
 //   return parseInt(config.state.size)
 // })
-
+function updateUrlNatively(key, value) {
+  const url = new URL(window.location.href);
+  url.searchParams.set(key, value);
+  window.history.replaceState(window.history.state, '', url.toString());
+}
 function changeRoute(query) {
   router.push({name: route.name, params: route.params, query:query})
 }

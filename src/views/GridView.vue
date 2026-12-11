@@ -360,7 +360,7 @@
        <metadata-page :metadata="data.metadata" :has-child="data.hasChild" :access="access" @close="close">
             <div>
               <div style="text-align:center;margin:15px 0;">
-                <PageNavigation :tot="data.pagination" :inside="true"></PageNavigation>
+                <PageNavigation :tot="data.pagination" :from="data.pagination.from" :inside="true"></PageNavigation>
               </div>
               <MetadataList :list="data.list" :access="access" :ssoId="data.metadata.ssoId" :inside="true"></MetadataList>
             </div>

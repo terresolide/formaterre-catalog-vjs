@@ -23,6 +23,7 @@ export function stacRequester () {
          index: "offset",
          page: "page"
        }
+    let page = 1
     let defaultQuery
     let searchUrl
 
@@ -30,11 +31,13 @@ export function stacRequester () {
     const stacProperties = ['beam_ids', 'instrument', 'instrument_mode', 'orbit_state', 'platform', 'polarizations', 'relative_orbit']
     let token = null
     let nextPost = null
+    let previousPost = null
+
     function setInfo (url, fixed={}, limit=24, cds) {
         searchUrl = url
         defaultQuery = fixed
         limit = limit
-       cds = cds
+        cds = cds
     }
 
     function setToken (tk) {
@@ -70,21 +73,48 @@ export function stacRequester () {
     function prepareRequest( newroute) {
         // initParameters()
         console.log(nextPost)
-        var parameters = {}
-        if (newroute.query.from) {
+        console.log(defaultQuery)
+        var parameters = {limit: limit}
+        if (newroute.query.from && newroute.query.from > 1) {
           var nb = parseInt(newroute.query.to) - parseInt(newroute.query.from) + 1
-          parameters.limit = nb
-          parameters.page = Math.round((parseInt(newroute.query.from) -1) / nb) + 1
-          if (newroute.query.from === 1) {
+          if (nb !== parameters.limit) {
+            parameters.limit = nb
             nextPost = null
+            previousPost = null
+            page = 1
+          } else {
+            var newpage = Math.round((parseInt(newroute.query.from) -1) / nb) + 1
+            console.log('newpage = ', newpage)
+            console.log('page = ', page)
+            if (newpage > page) {
+                page = newpage
+                if (nextPost) {
+                    console.log('retourne next')
+                    return nextPost
+                } else {
+                    page = 1
+                }
+            } else if (newpage < page) {
+                page = newpage
+                if (previousPost) {
+                    console.log('retourne previous')
+                    return previousPost
+                } else {
+                    page = 1
+                }
+            } else {
+                page = 1
+            }
+        
+            if (newroute.query.from === 1) {
+                nextPost = null
+            }
           }
         } else {
             nextPost = null
+            previousPost = null
         }
-        if(nextPost) {
-            parameters = nextPost
-            return parameters
-        }
+        
         // if (newroute.query.bbox) {
         //     var bbox = newroute.query.bbox.split(',')
         //     parameters.bbox = bbox.map(x => parseFloat(x))
@@ -158,22 +188,26 @@ export function stacRequester () {
       var metadatas = {}
       var list = []
       nextPost = null
+      previousPost = null
       data.features.forEach( function (feature) {
         var metadata =  mapToGeonetwork(parent, feature)
         list.push(metadata)
       })
       var pagination = {
-          count: list.length
+          count: list.length,
+          from: page === 1 ? 1: null
       }
       if ( data.numberMatched) {
           pagination.total = parseInt(data.numberMatched)
       }
       var next = data.links.find(x => x.rel === 'next')
-      console.log(next)
       if (next) {
         nextPost = next.body
       }
-     
+      var previous = data.links.find(x => x.rel === 'previous')
+      if (previous) {
+        previousPost = previous.body
+      }
       // if (data.context) {
       //   var properties = data.context
       // } else {
@@ -189,9 +223,9 @@ export function stacRequester () {
       // }
       var aggregations = {}
       
-      for (var key in fixed) {
-          if (fixed[key].length > 1) {
-              var category = fixed[key].map(x => {return {key: x, label: x, count: null}})
+      for (var key in defaultQuery) {
+          if (defaultQuery[key].length > 1) {
+              var category = defaultQuery[key].map(x => {return {key: x, label: x, count: null}})
               aggregations[key] = {
                   category: category,
                   meta: {label: key.replace(':', '_'), type: 'dimension'}
