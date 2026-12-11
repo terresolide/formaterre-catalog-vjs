@@ -58,7 +58,7 @@
                 return {view:true, download:true}
             }
             if (!user.email) {
-                getRecords(route)
+                // getRecords(route)
                 return {view: stacAccess.view === "free" ? 1 : -1, download: stacAccess.download === "free" ? 1: -1}
             }
             var acc = {view: user.hasRole(stacAccess.view), download: user.hasRole(stacAccess.download)}
@@ -187,6 +187,7 @@
               
               transform(uuid, metadata)
               .then(grp => {
+                console.log('getRecords dans getMetaConverter')
                 getRecords(route.query)
               }) 
               loader.changeStateFalse()
@@ -195,7 +196,10 @@
           })
       } else {
            transform(uuid, metadata)
-           .then(grp => {getRecords(route.query)})
+           .then(grp => {
+              console.log('getRecords sans get')
+              getRecords(route.query)
+            })
            
            loader.changeStateFalse()
       }
