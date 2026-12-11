@@ -155,6 +155,7 @@
                console.log('EST-CE QU\'ON RECHARGE LES METADONNÉES')
               getMetadata(newroute.params.id)
           } else {
+            // on fait que getRecords
             getRecords(newroute.query)
           }
          
@@ -166,15 +167,15 @@
           data.lastGrid = null
           getRecords(newroute.query)
       }
-       data.oldroute = Object.assign({},newroute)
+      data.oldroute = Object.assign({},newroute)
   }, {immediate: true, deep: true})
   onMounted(() => {
     console.log('--- ON MOUNTED  DANS GRID VIEW ---')
     if (data.initialize) {
         return
     }
-    elasticsearch.setCatalog(route.name, route.params.catalog)
-    getRecords(route.query)
+    // elasticsearch.setCatalog(route.name, route.params.catalog)
+    // getRecords(route.query)
     
   })
   function convert (uuid, metadata, query) {
@@ -237,7 +238,7 @@
       if (!data.stacRequester) {
           getStacRequester()
           .then(x => { 
-               data.stacRequester = x.stacRequester
+               data.stacRequester = x.stacRequester()
                getStacRecords()
           })
       } else {
@@ -249,7 +250,8 @@
       var stac = data.metadata.links.api.STAC
       // stac.query = Object.assign(stac.query, {'product:type': ['INTERFEROGRAM', 'TIMESERIE', 'AUXILIARYDATA']})
       // stac.query = Object.assign(stac.query, {'grid:code': ['BALKANS']})
-      var requester = data.stacRequester(stac.url, stac.query, config.state.size, data.metadata.cds)
+      var requester = data.stacRequester
+      requester.set(stac.url, stac.query, config.state.size, data.metadata.cds)
       loader.changeStateTrue()
       requester.getRecords(data.metadata, route, tokenClientCurrent.value)
       .then(json => { 

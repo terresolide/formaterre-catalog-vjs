@@ -1,9 +1,14 @@
 // import {useClient} from '@/stores/client.js'
-export function stacRequester (url, fixed={}, limit=24, cds) {
+export function stacRequester () {
     // const client = useClient()
+    let url
+    let fixed = {}
+    let limit = 24
+    let cds = null
     const stacParameters = []
     console.log(url)
     console.log(fixed)
+    
     const mappingParameters =  {}
     for (var key in fixed) {
         mappingParameters[key.replace(':', '_')] = key
@@ -18,18 +23,27 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
          index: "offset",
          page: "page"
        }
-    const defaultQuery = fixed
-    const searchUrl = url
+    let defaultQuery
+    let searchUrl
 
     const count = 0
     const stacProperties = ['beam_ids', 'instrument', 'instrument_mode', 'orbit_state', 'platform', 'polarizations', 'relative_orbit']
     let token = null
     let nextPost = null
+    function setInfo (url, fixed={}, limit=24, cds) {
+        searchUrl = url
+        defaultQuery = fixed
+        limit = limit
+       cds = cds
+    }
+
     function setToken (tk) {
         token = tk
     }
     function getRecords (parent, route, token) {
-        prepareRequest(route)
+        console.log('-- get Records --')
+        var parameters = prepareRequest(route)
+        console.log(parameters)
         var headers =  {'Content-Type': 'application/json'}
         if (token) {
             headers['Authorization'] = "Bearer " + token
@@ -56,6 +70,7 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
     function prepareRequest( newroute) {
         // initParameters()
         console.log(nextPost)
+        var parameters = {}
         if (newroute.query.from) {
           var nb = parseInt(newroute.query.to) - parseInt(newroute.query.from) + 1
           parameters.limit = nb
@@ -136,6 +151,7 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
             }
             parameters.filter = filter
         }
+        return parameters
         
     }
     function treatmentGeojson (parent, data) {
@@ -356,42 +372,42 @@ export function stacRequester (url, fixed={}, limit=24, cds) {
     //     )
     // 
     // }
-    function extractDescribeParameters(json) {
-      for(var i in json.links) {
-        if (json.links[i].rel === 'root') {
-          this.searchUrl = json.links[i].href + '/search'
-        }
-      }
-      this.defaultQuery = {
-        dataset: {in: [json.id]}
-      }
-      json.summaries = {'spaceborne:orbitDirection': ['Ascending', 'Descending']}
-      if (json.summaries) {
-        // extraction des éléments de recherche
-        for (var key in json.summaries) {
-          var tab = key.split(':')
-          var name = tab.pop()
-          var obj = {name: name, title: name, label: name}
-          // range 
-          if (json.summaries[key].minimum ) {
-            obj.min = json.summaries[key].minimum
-          }
-          if (json.summaries[key].maximum) {
-            obj.maximum = json.summaries[key].maximum
-          }
-          if (Array.isArray(json.summaries[key])) {
-            if (json.summaries[key].length <2) {
-              continue
-            }
-            obj.options = json.summaries[key]
-          }
-          this.stacParameters.push(obj)
-          this.mappingParameters[name] = key
+    // function extractDescribeParameters(json) {
+    //   for(var i in json.links) {
+    //     if (json.links[i].rel === 'root') {
+    //       this.searchUrl = json.links[i].href + '/search'
+    //     }
+    //   }
+    //   this.defaultQuery = {
+    //     dataset: {in: [json.id]}
+    //   }
+    //   json.summaries = {'spaceborne:orbitDirection': ['Ascending', 'Descending']}
+    //   if (json.summaries) {
+    //     // extraction des éléments de recherche
+    //     for (var key in json.summaries) {
+    //       var tab = key.split(':')
+    //       var name = tab.pop()
+    //       var obj = {name: name, title: name, label: name}
+    //       // range 
+    //       if (json.summaries[key].minimum ) {
+    //         obj.min = json.summaries[key].minimum
+    //       }
+    //       if (json.summaries[key].maximum) {
+    //         obj.maximum = json.summaries[key].maximum
+    //       }
+    //       if (Array.isArray(json.summaries[key])) {
+    //         if (json.summaries[key].length <2) {
+    //           continue
+    //         }
+    //         obj.options = json.summaries[key]
+    //       }
+    //       this.stacParameters.push(obj)
+    //       this.mappingParameters[name] = key
 
-        }
-      }
-      this.$emit('parametersChange', {api: this.describe, parameters:this.stacParameters, mapping: this.predefined, fixed: []})
-      this.getRecords(this.$route)
-    }
-    return {getRecords: getRecords, setToken: setToken}
+    //     }
+    //   }
+    //   this.$emit('parametersChange', {api: this.describe, parameters:this.stacParameters, mapping: this.predefined, fixed: []})
+    //   this.getRecords(this.$route)
+    // }
+    return {getRecords: getRecords, set: setInfo, setToken: setToken}
 }
