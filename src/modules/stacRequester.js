@@ -78,7 +78,9 @@ export function stacRequester () {
         if (newroute.query.from && newroute.query.from > 1) {
           var nb = parseInt(newroute.query.to) - parseInt(newroute.query.from) + 1
           if (nb !== parameters.limit) {
-            parameters.limit = nb
+            console.log('limit change')
+            limit = nb
+            parameters.limit = limit
             nextPost = null
             previousPost = null
             page = 1

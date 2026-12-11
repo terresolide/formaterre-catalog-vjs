@@ -23,7 +23,6 @@ const data = reactive({
 })
 const from = computed(() => {
   if (pagination.from) {
-    updateUrlNatively('from', pagination.from)
     return pagination.from
   }
   if (route.query.from) {
@@ -33,6 +32,7 @@ const from = computed(() => {
   }
 })
 const to = computed(() => {
+  updateUrlNatively('from', from.value)
   updateUrlNatively('to', from.value + pagination.tot.count - 1)
   return  from.value + pagination.tot.count - 1
 })
@@ -41,11 +41,25 @@ const to = computed(() => {
 //   return parseInt(config.state.size)
 // })
 function updateUrlNatively(key, value) {
-  const url = new URL(window.location.href);
-  url.searchParams.set(key, value);
-  window.history.replaceState(window.history.state, '', url.toString());
+   // Sépare le chemin du hash et ses paramètres existants (ex: "#/page" et "a=1")
+  const [hashPath, existingQuery = ''] = window.location.hash.split('?');
+  
+  const searchParams = new URLSearchParams(existingQuery);
+  
+  if (value === null || value === undefined || value === '') {
+    searchParams.delete(key);
+  } else {
+    searchParams.set(key, value);
+  }
+
+  const newQueryString = searchParams.toString();
+  const newHash = newQueryString ? `${hashPath}?${newQueryString}` : hashPath;
+
+  // Met à jour l'URL sans recharger la page ni notifier Vue Router
+  window.history.replaceState(window.history.state, '', newHash);
 }
 function changeRoute(query) {
+  console.log(query)
   router.push({name: route.name, params: route.params, query:query})
 }
 function first () {
